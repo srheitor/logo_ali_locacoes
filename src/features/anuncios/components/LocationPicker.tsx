@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { AttributionControl, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { AttributionControl, MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import { MapBaseLayer, SeletorCamadaMapa, type TipoMapa } from './MapBaseLayer';
 
 const pinIcon = L.divIcon({ className: '', html: '<div class="location-pin"></div>', iconSize: [24, 24], iconAnchor: [12, 24] });
 
@@ -35,23 +36,28 @@ interface LocationPickerProps {
 
 /** Clique no mapa para posicionar o imóvel (latitude/longitude usadas no cálculo de distância — RF04). */
 export function LocationPicker({ latitude, longitude, onChange }: LocationPickerProps) {
+  const [tipoMapa, setTipoMapa] = useState<TipoMapa>('mapa');
+
   return (
-    <MapContainer center={[latitude, longitude]} zoom={15} attributionControl={false} className="h-64 w-full rounded-lg">
-      <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <AttributionControl position="bottomright" prefix={false} />
-      <MapResizeHandler />
-      <ClickHandler onChange={onChange} />
-      <Marker
-        position={[latitude, longitude]}
-        icon={pinIcon}
-        draggable
-        eventHandlers={{
-          dragend: (e) => {
-            const { lat, lng } = (e.target as L.Marker).getLatLng();
-            onChange(lat, lng);
-          },
-        }}
-      />
-    </MapContainer>
+    <div className="relative h-64 w-full overflow-hidden rounded-lg">
+      <MapContainer center={[latitude, longitude]} zoom={15} attributionControl={false} className="h-full w-full">
+        <MapBaseLayer tipo={tipoMapa} />
+        <AttributionControl position="bottomright" prefix={false} />
+        <MapResizeHandler />
+        <ClickHandler onChange={onChange} />
+        <Marker
+          position={[latitude, longitude]}
+          icon={pinIcon}
+          draggable
+          eventHandlers={{
+            dragend: (e) => {
+              const { lat, lng } = (e.target as L.Marker).getLatLng();
+              onChange(lat, lng);
+            },
+          }}
+        />
+      </MapContainer>
+      <SeletorCamadaMapa tipo={tipoMapa} onChange={setTipoMapa} />
+    </div>
   );
 }
